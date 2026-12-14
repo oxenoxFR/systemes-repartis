@@ -1,6 +1,6 @@
 # TP1 — Configuration de la redondance des services sur plusieurs serveurs
 
-Trois VM Debian 12 sous VirtualBox, réseau host-only 192.168.56.0/24 :
+J'ai monté trois VM Debian 12 sous VirtualBox, sur le réseau host-only 192.168.56.0/24 :
 
 | VM | Rôle | Adresse |
 |---|---|---|
@@ -37,21 +37,23 @@ Bonus : [`tp1-bonus-lb.txt`](tp1-bonus-lb.txt) (répartition de charge ou bascul
 | Bonus : répartiteur de charge | [09](captures/09-bonus-lb.png) |
 | Snapshots fin-TP1 | [10](captures/10-snapshots-fin-TP1.png) |
 
-Les journaux bruts de la sonde et les sorties de commandes sont dans [`preuves/`](preuves/).
+J'ai gardé les journaux bruts de ma sonde et les sorties de commandes dans [`preuves/`](preuves/).
 
 ## Scripts
 
-- [`scripts/watch-vip.sh`](scripts/watch-vip.sh) : sonde la VIP toutes les 0,5 s et affiche l'heure, le code HTTP (`000` = pas de réponse) et le nœud qui répond (en-tête `X-Served-By`)
-- [`scripts/mkvm.sh`](scripts/mkvm.sh) : crée une VM Debian 12 à partir de l'image cloud, configurée par cloud-init (NIC1 NAT → `enp0s3`, NIC2 host-only → `enp0s8`)
+- [`scripts/watch-vip.sh`](scripts/watch-vip.sh) : ma sonde, qui interroge la VIP toutes les 0,5 s et affiche l'heure, le code HTTP (`000` = pas de réponse) et le nœud qui répond (en-tête `X-Served-By`)
+- [`scripts/mkvm.sh`](scripts/mkvm.sh) : le script avec lequel j'ai créé chaque VM : Debian 12 à partir de l'image cloud, configurée par cloud-init (NIC1 NAT → `enp0s3`, NIC2 host-only → `enp0s8`)
 - [`scripts/ssh_config`](scripts/ssh_config) : accès SSH aux trois VM (`ssh -F scripts/ssh_config n1`)
 
 ## Problème rencontré : la VIP déjà occupée
 
-Le serveur DHCP intégré de VirtualBox pour `vboxnet0` utilise par défaut **192.168.56.100**, la même adresse que la VIP. Les requêtes vers la VIP partaient donc vers lui : `Connection refused` dans curl, et une MAC inconnue dans `ip neigh`. La correction consiste à le déplacer :
+Après avoir configuré keepalived, la VIP était bien sur n1, mais `curl http://192.168.56.100/` me renvoyait `Connection refused`. Avec `ip neigh`, j'ai vu que 192.168.56.100 répondait avec une MAC qui n'était pas celle de n1. Avec `VBoxManage list dhcpservers`, j'ai trouvé la cause : le serveur DHCP intégré de VirtualBox pour `vboxnet0` utilise par défaut **192.168.56.100**, la même adresse que la VIP.
+
+Je l'ai déplacé :
 
 ```
 VBoxManage dhcpserver modify --network=HostInterfaceNetworking-vboxnet0 \
   --server-ip=192.168.56.2 --lower-ip=192.168.56.200 --upper-ip=192.168.56.254 --netmask=255.255.255.0
 ```
 
-`--server-ip` est l'adresse du serveur DHCP ; `--lower-ip` et `--upper-ip` sont les bornes de la plage distribuée.
+`--server-ip` est l'adresse du serveur DHCP ; `--lower-ip` et `--upper-ip` sont les bornes de la plage distribuée. J'ai ensuite redémarré les VM pour relancer le serveur DHCP avec sa nouvelle adresse, et la VIP a répondu. J'en retiens qu'une IP flottante doit être libre sur tout le réseau.

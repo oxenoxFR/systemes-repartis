@@ -22,7 +22,8 @@ ok
 
 
 Question : un client configure sur n1 est-il protege par l'existence de n2 ?
-Reponse : Non. Le client publie l'adresse de n1 (192.168.56.11) : si n1 tombe, il
-ne bascule jamais tout seul vers n2, car n2 a une autre adresse de publication que
-personne ne lui donne. Deux serveurs identiques ne font pas un service redondant tant
-qu'ils ne partagent pas une adresse commune (VIP) qui suit le noeud vivant.
+Reponse : Non. Le client utilise l'adresse de publication de n1 (192.168.56.11) :
+si n1 tombe, il ne bascule jamais tout seul vers n2, car n2 a une autre adresse que
+personne ne lui donne. J'en conclus que deux serveurs identiques ne font pas un
+service redondant tant qu'ils ne partagent pas une adresse commune (une VIP) qui
+suit le noeud vivant.

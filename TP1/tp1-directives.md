@@ -1,6 +1,6 @@
 # TP1 — Explication des directives
 
-Chaque directive des fichiers déployés, expliquée ligne par ligne.
+J'explique ici chaque directive des fichiers que j'ai déployés, ligne par ligne.
 
 ## keepalived.conf (n1 et n2)
 
@@ -57,7 +57,7 @@ curl -sf --max-time 2 -o /dev/null http://127.0.0.1/health
 | `return 200 "ok\n"` | Répond directement `ok` avec le code 200, sans lire de fichier |
 | `location /uploads/ { autoindex on; }` | Affiche la liste des fichiers du dossier (utilisé pour montrer la perte d'un upload) |
 
-Commandes associées :
+Les commandes que j'ai utilisées avec :
 - `nginx -t` : teste la syntaxe de la configuration avant de recharger.
 - `systemctl enable --now nginx` : active nginx au démarrage (`enable`) et le démarre tout de suite (`--now`).
 

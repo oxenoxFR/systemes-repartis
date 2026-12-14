@@ -1,0 +1,28 @@
+TP1 - Mission 1 : dupliquer le service sur deux serveurs
+========================================================
+
+sysops@adm:~$ curl -s http://n1/ | grep -o 'Servi par.*'
+Servi par : <strong>n1</strong></p>
+
+sysops@adm:~$ curl -s http://n2/ | grep -o 'Servi par.*'
+Servi par : <strong>n2</strong></p>
+
+sysops@adm:~$ curl -sD- -o /dev/null http://n1/health
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Mon, 14 Dec 2026 09:19:44 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+X-Served-By: n1
+
+
+sysops@adm:~$ curl -s http://n2/health
+ok
+
+
+Question : un client configure sur n1 est-il protege par l'existence de n2 ?
+Reponse : Non. Le client publie l'adresse de n1 (192.168.56.11) : si n1 tombe, il
+ne bascule jamais tout seul vers n2, car n2 a une autre adresse de publication que
+personne ne lui donne. Deux serveurs identiques ne font pas un service redondant tant
+qu'ils ne partagent pas une adresse commune (VIP) qui suit le noeud vivant.

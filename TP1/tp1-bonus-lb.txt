@@ -1,0 +1,25 @@
+sysops@adm:~$ for i in $(seq 1 6); do curl -s http://127.0.0.1:8080/ | grep -o 'Servi par.*'; done
+Servi par : <strong>n1</strong></p>
+Servi par : <strong>n2</strong></p>
+Servi par : <strong>n1</strong></p>
+Servi par : <strong>n2</strong></p>
+Servi par : <strong>n1</strong></p>
+Servi par : <strong>n2</strong></p>
+
+# nginx arrete sur n1 :
+200 200 200 200 200 200 
+
+Q : Qu'apporte la repartition que la bascule n'apporte pas ?
+R : Les deux noeuds travaillent en meme temps (round-robin n1/n2), donc la capacite
+s'additionne au lieu d'avoir un noeud passif qui attend. La detection de panne est
+aussi faite par requete : avec proxy_next_upstream error timeout http_502 http_503,
+la requete qui echoue sur n1 est rejouee aussitot sur n2. Le client ne voit aucune
+erreur (6 x 200 avec nginx arrete sur n1), la ou la VIP coutait 3 a 6 s de coupure.
+max_fails=2 fail_timeout=5s : apres 2 echecs en 5 s, le serveur est ecarte 5 s.
+
+Q : Quel nouveau point unique de defaillance avez-vous introduit ?
+R : Le repartiteur lui-meme, adm:8080. S'il tombe, plus rien ne passe, meme avec
+n1 et n2 en bonne sante. En pratique on redonde le repartiteur avec... une VIP
+keepalived (deux LB actif/passif). Il faut aussi des noeuds sans etat (ou un etat
+partage) : le probleme des /uploads/ devient pire, puisqu'un depot peut atterrir
+sur n1 et la lecture suivante sur n2.

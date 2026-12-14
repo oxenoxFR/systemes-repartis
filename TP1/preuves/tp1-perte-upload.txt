@@ -1,0 +1,25 @@
+sysops@n1:~$ sudo sh -c 'echo "export-flotte-2026-10.csv" > /var/www/oreade/uploads/export-flotte-2026-10.csv'
+
+sysops@adm:~$ curl -s http://192.168.56.100/uploads/
+<html>
+<head><title>Index of /uploads/</title></head>
+<body>
+<h1>Index of /uploads/</h1><hr><pre><a href="../">../</a>
+<a href="export-flotte-2026-10.csv">export-flotte-2026-10.csv</a>                          14-Dec-2026 09:25                  26
+</pre><hr></body>
+</html>
+
+sysops@n1:~$ sudo systemctl stop nginx
+
+sysops@adm:~$ curl -sI http://192.168.56.100/ | grep X-Served-By
+X-Served-By: n2
+sysops@adm:~$ curl -s http://192.168.56.100/uploads/
+<html>
+<head><title>Index of /uploads/</title></head>
+<body>
+<h1>Index of /uploads/</h1><hr><pre><a href="../">../</a>
+</pre><hr></body>
+</html>
+
+sysops@adm:~$ curl -s -o /dev/null -w '%{http_code}\n' http://192.168.56.100/uploads/export-flotte-2026-10.csv
+404

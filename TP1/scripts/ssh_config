@@ -1,0 +1,12 @@
+Host adm n1 n2
+  User sysops
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null
+  LogLevel ERROR
+  ConnectTimeout 3
+Host adm
+  HostName 192.168.56.10
+Host n1
+  HostName 192.168.56.11
+Host n2
+  HostName 192.168.56.12

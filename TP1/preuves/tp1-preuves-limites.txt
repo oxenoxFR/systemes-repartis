@@ -1,0 +1,26 @@
+# Etat initial
+n1: enp0s8           UP             192.168.56.11/24 192.168.56.100/24 
+n2: enp0s8           UP             192.168.56.12/24 
+
+sysops@n2:~$ sudo nft add table inet tp1 && sudo nft add chain inet tp1 in '{ type filter hook input priority 0; }' && sudo nft add rule inet tp1 in ip protocol vrrp drop
+# Apres coupure des annonces VRRP (lien simule coupe)
+n1: enp0s8           UP             192.168.56.11/24 192.168.56.100/24 
+n2: enp0s8           UP             192.168.56.12/24 192.168.56.100/24 
+
+(VI_OREADE) Entering MASTER STATE
+
+sysops@adm:~$ for i in 1 2 3 4; do curl -sI http://192.168.56.100/ | grep X-Served-By; sleep 1; done
+X-Served-By: n1
+X-Served-By: n1
+X-Served-By: n1
+X-Served-By: n1
+
+sysops@n2:~$ sudo nft delete table inet tp1
+# Apres retablissement
+n1: enp0s8           UP             192.168.56.11/24 192.168.56.100/24 
+n2: enp0s8           UP             192.168.56.12/24 
+
+sysops@n1:~$ systemctl show keepalived -p After -p Requires -p BindsTo
+Requires=system.slice sysinit.target
+BindsTo=
+After=network-online.target systemd-journald.socket basic.target sysinit.target system.slice

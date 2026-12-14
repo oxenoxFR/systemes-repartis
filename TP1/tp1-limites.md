@@ -1,13 +1,11 @@
-# TP1 — Ce que la redondance keepalived/VRRP ne sait pas faire
+# TP1 — Limites de keepalived/VRRP
 
-J'ai obtenu chaque preuve moi-même. Les sorties brutes sont dans `preuves/tp1-perte-upload.txt`, `preuves/tp1-preuves-limites.txt` et `preuves/tp1-preemption.log`, et les captures 06 à 08 les montrent.
-
-| Limite constatée | Preuve obtenue (commande/observation) | Exigence pour le TP2 |
+| Limite constatée | Preuve obtenue | Exigence pour le TP2 |
 |---|---|---|
-| L'état applicatif n'est pas répliqué | J'ai déposé `export-flotte-2026-10.csv` dans `/var/www/oreade/uploads/` sur n1 ; il était visible via la VIP. J'ai ensuite arrêté nginx sur n1 : `curl -sI` m'a renvoyé `X-Served-By: n2`, `/uploads/` était vide et le fichier donnait **404**. | Un stockage partagé ou répliqué (DRBD, NFS, GlusterFS…) géré par le cluster comme une **ressource**, monté uniquement sur le nœud actif. |
-| Rien ne garantit l'ordre « VIP après service » | `systemctl show keepalived -p After -p Requires` ne m'a montré aucune dépendance vers nginx. Pendant la détection (2 × 2 s), n1 a gardé la VIP avec nginx arrêté : j'ai compté 11 sondes `000` en 3.1. | Des **contraintes d'ordre et de colocation** entre ressources (stockage → nginx → VIP, sur le même nœud), démarrées et arrêtées dans cet ordre. |
-| Aucune notion de quorum : un lien coupé → deux maîtres | J'ai bloqué les annonces VRRP sur n2 (`nft … ip protocol vrrp drop`). `ip -4 -br addr` m'a alors montré **192.168.56.100 sur n1 ET sur n2**, et le journal de n2 indiquait « Entering MASTER STATE » : c'est le split-brain. | Un **quorum** (vote à la majorité : au moins 3 votants, ou un arbitre de type qdevice) et du **fencing/STONITH** pour isoler le nœud perdu avant de démarrer ailleurs. |
-| La préemption fait basculer le service inutilement | Quand j'ai rallumé n1 après le `poweroff`, son journal affichait « Entering MASTER STATE » 3 s après le démarrage : la VIP a quitté n2, qui était pourtant sain (`tp1-preemption.log` : n2 puis n1). | La **stickiness** : une ressource reste là où elle tourne, et ne revient sur le nœud préféré que sur décision explicite. |
-| Aucun compteur d'échec, aucune politique de retentative | Après `systemctl start nginx`, n1 a récupéré sa priorité (`rise 2`) et la VIP tout de suite. Le journal ne garde aucun historique des échecs, et rien n'a tenté de relancer nginx sur place. Un service instable ferait donc osciller la VIP sans fin. | Un **monitor avec redémarrage local**, un **failcount** et un **migration-threshold** (après N échecs, la ressource migre et le nœud est banni), puis un **failure-timeout** pour remettre le compteur à zéro. |
+| L'état applicatif n'est pas répliqué | J'ai déposé un fichier dans `/uploads/` sur n1, puis arrêté nginx : sur n2, le fichier donne **404** (capture 07) | Stockage partagé ou répliqué |
+| Rien ne garantit l'ordre « VIP après service » | `systemctl show keepalived` : aucune dépendance vers nginx ; n1 a gardé la VIP environ 4 s avec nginx mort | Contraintes d'ordre et de colocation |
+| Pas de quorum : un lien coupé → deux maîtres | J'ai bloqué le VRRP sur n2 avec nftables : la VIP était **sur n1 et n2 en même temps** (capture 08) | Quorum (3 votants) + fencing/STONITH |
+| La préemption bascule inutilement | Au retour de n1, la VIP a quitté n2 qui était sain (capture 06) | Stickiness (la ressource reste où elle tourne) |
+| Aucun compteur d'échecs ni politique de reprise | Le journal ne garde aucun historique ; un nginx instable ferait osciller la VIP | failcount + migration-threshold |
 
-Ces cinq exigences décrivent un gestionnaire de ressources de cluster : **Pacemaker** (ressources, contraintes, failcount, stickiness) au-dessus de **Corosync** (appartenance au cluster, quorum). C'est ce que je verrai au Jour 2.
+Ces exigences correspondent à **Pacemaker + Corosync**, le programme du Jour 2.

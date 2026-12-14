@@ -10,17 +10,9 @@ Servi par : <strong>n2</strong></p>
 200 200 200 200 200 200 
 
 Q : Qu'apporte la repartition que la bascule n'apporte pas ?
-R : Avec le repartiteur, mes deux noeuds travaillent en meme temps (round-robin
-n1/n2) : la capacite s'additionne au lieu d'avoir un noeud passif qui attend. La
-panne est aussi detectee requete par requete : avec proxy_next_upstream error
-timeout http_502 http_503, une requete qui echoue sur n1 est rejouee aussitot sur
-n2. Quand j'ai arrete nginx sur n1, le client n'a vu aucune erreur (6 x 200), la ou
-la VIP me coutait 3 a 6 s de coupure.
-max_fails=2 fail_timeout=5s : apres 2 echecs en 5 s, le serveur est ecarte 5 s.
+R : Mes deux noeuds travaillent en meme temps, et une requete qui echoue sur n1
+est rejouee sur n2 : quand j'ai arrete nginx sur n1, le client n'a vu aucune
+erreur (6 x 200), alors que la VIP coupait 3 a 6 s.
 
 Q : Quel nouveau point unique de defaillance avez-vous introduit ?
-R : Le repartiteur lui-meme, adm:8080. S'il tombe, plus rien ne passe, meme avec
-n1 et n2 en bonne sante. Pour le redonder, il me faudrait deux repartiteurs en
-actif/passif... derriere une VIP keepalived. Il faut aussi des noeuds sans etat (ou
-un etat partage) : le probleme des /uploads/ devient pire, puisqu'un depot peut
-atterrir sur n1 et la lecture suivante sur n2.
+R : Le repartiteur lui-meme (adm:8080) : s'il tombe, plus rien ne passe.

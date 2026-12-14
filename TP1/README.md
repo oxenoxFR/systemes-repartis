@@ -18,6 +18,8 @@ Trois VM Debian 12 sous VirtualBox, réseau host-only 192.168.56.0/24 :
 5. [`tp1-limites.md`](tp1-limites.md) : tableau des limites, qui sert de cahier des charges au TP2
 6. Snapshot `fin-TP1` sur les trois VM : [`captures/10-snapshots-fin-TP1.png`](captures/10-snapshots-fin-TP1.png)
 
+Explication de chaque directive (keepalived, script de santé, nginx, répartiteur) : [`tp1-directives.md`](tp1-directives.md)
+
 Bonus : [`tp1-bonus-lb.txt`](tp1-bonus-lb.txt) (répartition de charge ou bascule).
 
 ## Captures

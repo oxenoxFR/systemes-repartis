@@ -1,6 +1,6 @@
 # TP2 — Cluster de haute disponibilité avec Pacemaker/Corosync
 
-J'ai repris les trois VM du TP1. J'ai désinstallé keepalived et je l'ai remplacé par un cluster **Pacemaker 2.1.5 / Corosync 3.1.7** (`pcs` 0.11.5) nommé `oreade-ha`, sur n1 et n2. adm sert de client de test.
+J'ai remplacé keepalived par un cluster **Pacemaker 2.1.5 / Corosync 3.1.7** (`oreade-ha`) sur n1 et n2. adm sert de client de test.
 
 | VM | Rôle | Adresse |
 |---|---|---|
@@ -25,15 +25,9 @@ Bonus : [`tp2-bonus.md`](tp2-bonus.md) (préférence `prefers n1=50` contre stic
 
 ## Résultats
 
-| Scénario | RTO |
-|---|---|
-| standby | ≈ 2,6 s |
-| move | ≈ 2,6 s |
-| 1ᵉʳ kill de nginx (redémarré sur place) | ≈ 13,5 s |
-| 2ᵉ kill (le groupe part sur l'autre nœud) | ≈ 17,5 s |
-| poweroff du nœud actif | ≈ 6,6 s |
-
-Au retour d'un nœud, le service ne revient pas (stickiness), au contraire de la préemption VRRP du TP1.
+| standby | move | 1ᵉʳ kill | 2ᵉ kill | poweroff |
+|---|---|---|---|---|
+| ≈ 2,6 s | ≈ 2,6 s | ≈ 13,5 s | ≈ 17,5 s | ≈ 6,6 s |
 
 ## Captures
 
@@ -58,7 +52,7 @@ Au retour d'un nœud, le service ne revient pas (stickiness), au contraire de la
 
 ## Problème rencontré
 
-Dans `/etc/hosts`, l'image cloud Debian associait le nom de la machine à `127.0.1.1` (`127.0.1.1 n1`). Un nœud de cluster ne doit pas résoudre son propre nom en adresse de boucle locale, sinon Corosync risque de s'y lier. J'ai supprimé cette ligne sur les trois VM avant de créer le cluster. Ensuite, `corosync-cfgtool -s` affichait bien `addr = 192.168.56.11`.
+L'image Debian associait le nom de chaque VM à `127.0.1.1` dans `/etc/hosts`. J'ai supprimé cette ligne avant de créer le cluster, pour que Corosync utilise bien 192.168.56.x.
 
 ## Scripts
 

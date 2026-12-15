@@ -1,22 +1,7 @@
-# TP2 — La directive `two_node: 1`
+# TP2 — `two_node: 1`
 
-```
-quorum {
-    provider: corosync_votequorum
-    two_node: 1
-}
-```
+**Effet sur le quorum.** Normalement, quorum = ⌊N/2⌋ + 1, soit 2 votes sur 2 nœuds : si un nœud tombe, le survivant perd le quorum et tout s'arrête. Avec `two_node: 1`, le quorum passe à **1** (`corosync-quorumtool -s` : `Quorum: 1`, `Flags: 2Node Quorate WaitForAll`). L'option active aussi `wait_for_all` : au démarrage à froid, un nœud doit avoir vu l'autre une fois avant d'obtenir le quorum.
 
-**Ce qu'elle change au calcul du quorum.** Normalement, le quorum est la majorité stricte : ⌊N/2⌋ + 1. Avec 2 nœuds, cela fait 2 votes : si un nœud tombe, le survivant n'a plus qu'1 vote, il perd le quorum et arrête tout. Le cluster serait donc *moins* disponible qu'un serveur seul. Avec `two_node: 1`, votequorum fixe le quorum à **1** : un nœud seul reste « quorate ». `corosync-quorumtool -s` le montre bien :
+**Nécessaire :** sans elle, la perte d'un nœud arrête le service. En 3.3, n1 seul est resté `partition with quorum` et a repris le groupe en ≈ 7 s.
 
-```
-Expected votes:   2
-Quorum:           1
-Flags:            2Node Quorate WaitForAll
-```
-
-`two_node` active aussi automatiquement **`wait_for_all`** : au démarrage à froid, un nœud n'obtient le quorum qu'après avoir vu l'autre au moins une fois. Ça empêche un nœud qui redémarre seul de prendre les ressources dans son coin.
-
-**Pourquoi c'est nécessaire.** Sans elle, la perte d'un des deux nœuds arrête le service. Je l'ai vérifié à la mission 3.3 : n2 éteint, n1 est resté en `partition with quorum` et a repris le groupe en ≈ 7 s.
-
-**Pourquoi c'est dangereux.** Si c'est le *lien* qui est coupé et pas un nœud, chaque côté a 1 vote, donc chacun garde le quorum. Le quorum ne départage plus rien, et les deux nœuds démarrent la VIP et nginx : c'est un **split-brain**. Avec `two_node`, seul le **fencing** peut trancher : le premier nœud qui éteint l'autre gagne. Or dans ce lab, j'ai `stonith-enabled=false` (et `no-quorum-policy=ignore`) : rien ne protège contre ce cas. La vraie solution est un 3ᵉ vote (**qdevice**), prévu au TP5.
+**Dangereuse :** si c'est le *lien* qui est coupé, chaque nœud a 1 vote, donc chacun garde le quorum et démarre la VIP : **split-brain**. Seul le fencing peut alors trancher, or il est désactivé ici (`stonith-enabled=false`). La vraie solution est un 3ᵉ vote (qdevice), prévu au TP5.

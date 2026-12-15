@@ -1,28 +1,19 @@
-# TP2 — Bonus : préférence de nœud et simulation à froid
+# TP2 — Bonus : préférence de nœud
 
-J'ai d'abord mis le groupe sur n2 (`pcs resource move oreade_web n2`, sans contrainte résiduelle), puis j'ai ajouté `pcs constraint location oreade_web prefers n1=50`.
+Le groupe tourne sur n2, et j'ajoute `pcs constraint location oreade_web prefers n1=50`.
 
-**Ma prédiction.** 50 < 100 (stickiness), donc le groupe reste sur n2.
+**Prédiction :** 50 < 100, donc le groupe reste sur n2. `crm_simulate -LS` le confirme : aucune transition prévue.
 
-**Ce que montre `crm_simulate -LS`.** La *Transition Summary* est vide : aucune action prévue. Les scores (`crm_simulate -Ls`) expliquent pourquoi :
+Les scores montrent n1 = 50 et n2 = **200**. La stickiness de 100 compte pour chacune des 2 ressources du groupe.
 
-```
-oreade_vip allocation score on n1: 50
-oreade_vip allocation score on n2: 200
-```
+**Revient-il sur n1 après son redémarrage ?** Non. J'ai redémarré n1 : 116 sondes sur 116 ont été servies par n2.
 
-Sur n2, le score est **200 et pas 100** : la stickiness s'applique à chaque ressource du groupe (VIP + nginx = 2 × 100), et le groupe additionne les scores de ses membres.
+**Poids nécessaire :** strictement plus de 200. Je l'ai testé avec `crm_simulate` sur des copies de la CIB, sans toucher à la production :
 
-**Le groupe revient-il sur n1 après son redémarrage ?** Non. J'ai redémarré n1 pour de vrai : 116 sondes sur 116 servies par n2, et le groupe est resté sur n2.
-
-**Quel poids faut-il pour qu'il revienne ?** Il faut un poids **strictement supérieur à 200**. Je l'ai testé sur des **copies** de la CIB (`pcs cluster cib fichier` + `pcs -f fichier …` + `crm_simulate -x fichier -S`), sans toucher à la production :
-
-| `prefers n1=` | Transition prévue |
+| `prefers n1=` | Résultat |
 |---|---|
-| 150 | aucune |
-| 200 | aucune (égalité : on reste) |
-| **201** | `Move oreade_vip (n2 -> n1)`, `Move oreade_nginx (n2 -> n1)` |
+| 150 | reste sur n2 |
+| 200 | reste sur n2 |
+| **201** | `Move n2 -> n1` |
 
-C'est exactement ce que voulait Oréade : n1 est préféré au placement initial, mais pas de bascule automatique à son retour. J'ai laissé la contrainte `prefers n1=50` en place. Elle ne vient pas d'un `move` : c'est une préférence voulue.
-
-Sorties complètes : `preuves/tp2-bonus.txt`, captures 13 et 14.
+J'ai laissé `prefers n1=50` en place : c'est la préférence voulue par Oréade. Sorties dans `preuves/tp2-bonus.txt`.

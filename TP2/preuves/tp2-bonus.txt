@@ -1,0 +1,71 @@
+### Bonus - le groupe d'abord sur n2 (pcs resource move : contrainte retiree seule)
+sysops@n1:~$ sudo pcs resource move oreade_web n2 2>&1 | tail -3; sudo pcs status resources; sudo pcs constraint --full
+Location constraint created to move resource 'oreade_web' has been removed
+Waiting for the cluster to apply configuration changes...
+resource 'oreade_web' is running on node 'n2'
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+Location Constraints:
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+### Bonus - preference n1=50
+sysops@n1:~$ sudo pcs constraint location oreade_web prefers n1=50; sudo pcs constraint --full
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+### Bonus - simulation a froid (aucune action sur la production)
+sysops@n1:~$ sudo crm_simulate -LS | sed -n '/Transition Summary/,/Executing/p'
+Transition Summary:
+
+Executing Cluster Transition:
+sysops@n1:~$ sudo crm_simulate -Ls 2>/dev/null | grep -E 'group_color|native_color' | grep -E 'oreade_(web|vip)'
+### Bonus - scores d'allocation (prefers n1=50, stickiness=100 par ressource)
+sysops@n1:~$ sudo crm_simulate -Ls 2>&1 | grep primitive_assign
+pcmk__primitive_assign: oreade_vip allocation score on n1: 50
+pcmk__primitive_assign: oreade_vip allocation score on n2: 200
+pcmk__primitive_assign: oreade_nginx allocation score on n1: -INFINITY
+pcmk__primitive_assign: oreade_nginx allocation score on n2: 100
+### Bonus - quel poids pour revenir ? test sur une COPIE de la CIB (production intacte)
+sysops@n1:~$ sudo pcs cluster cib /tmp/cib-150.xml; sudo pcs -f /tmp/cib-150.xml constraint location oreade_web prefers n1=150; sudo crm_simulate -x /tmp/cib-150.xml -S | sed -n '/Transition Summary/,/Executing/p' | grep -v '^$'
+Warning: Validation for node existence in the cluster will be skipped
+Transition Summary:
+Executing Cluster Transition:
+sysops@n1:~$ sudo pcs cluster cib /tmp/cib-200.xml; sudo pcs -f /tmp/cib-200.xml constraint location oreade_web prefers n1=200; sudo crm_simulate -x /tmp/cib-200.xml -S | sed -n '/Transition Summary/,/Executing/p' | grep -v '^$'
+Warning: Validation for node existence in the cluster will be skipped
+Transition Summary:
+Executing Cluster Transition:
+sysops@n1:~$ sudo pcs cluster cib /tmp/cib-201.xml; sudo pcs -f /tmp/cib-201.xml constraint location oreade_web prefers n1=201; sudo crm_simulate -x /tmp/cib-201.xml -S | sed -n '/Transition Summary/,/Executing/p' | grep -v '^$'
+Warning: Validation for node existence in the cluster will be skipped
+Transition Summary:
+  * Move       oreade_vip     ( n2 -> n1 )
+  * Move       oreade_nginx   ( n2 -> n1 )
+Executing Cluster Transition:
+### Bonus - verification reelle : redemarrage de n1
+sysops@n1:~$ sudo systemctl reboot
+sysops@adm:~$ timeout 60 /home/oreade/watch-vip.sh | awk '{print $2, $3}' | sort | uniq -c
+    116 200 n2
+sysops@n1:~$ uptime -p; sudo pcs status | sed -n '/Node List/,/Daemon/p'
+up 0 minutes
+Node List:
+  * Online: [ n1 n2 ]
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+
+Daemon Status:
+sysops@n1:~$ sudo pcs constraint --full
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:

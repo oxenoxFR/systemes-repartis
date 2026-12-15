@@ -1,0 +1,12 @@
+Dec 15 13:11:10 n1 pacemaker-controld[3581]:  notice: Result of monitor operation for oreade_nginx on n1: not running (failed)
+Dec 15 13:11:10 n1 pacemaker-attrd[3579]:  notice: Setting fail-count-oreade_nginx#monitor_15000[n1]: (unset) -> 1
+Dec 15 13:11:10 n1 pacemaker-controld[3581]:  notice: Requesting local execution of stop operation for oreade_nginx on n1
+Dec 15 13:11:12 n1 pacemaker-controld[3581]:  notice: Result of stop operation for oreade_nginx on n1: ok
+Dec 15 13:11:12 n1 pacemaker-controld[3581]:  notice: Requesting local execution of start operation for oreade_nginx on n1
+Dec 15 13:11:15 n1 pacemaker-controld[3581]:  notice: Result of start operation for oreade_nginx on n1: ok
+Dec 15 13:11:15 n1 pacemaker-controld[3581]:  notice: Requesting local execution of monitor operation for oreade_nginx on n1
+Dec 15 13:11:15 n1 pacemaker-controld[3581]:  notice: Result of monitor operation for oreade_nginx on n1: ok
+Dec 15 13:11:45 n1 pacemaker-controld[3581]:  notice: Result of monitor operation for oreade_nginx on n1: not running (failed)
+Dec 15 13:11:45 n1 pacemaker-attrd[3579]:  notice: Setting fail-count-oreade_nginx#monitor_15000[n1]: 1 -> 2
+Dec 15 13:11:45 n1 pacemaker-controld[3581]:  notice: Requesting local execution of stop operation for oreade_nginx on n1
+Dec 15 13:11:47 n1 pacemaker-controld[3581]:  notice: Result of stop operation for oreade_nginx on n1: ok

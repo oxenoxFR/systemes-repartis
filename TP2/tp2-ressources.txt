@@ -1,0 +1,126 @@
+# TP2 - tp2-ressources.txt
+## Pendant la mission 2 (13:09, groupe sur n1)
+### Mission 2.1 - nginx rendu a Pacemaker (n1 et n2)
+sysops@n1:~$ sudo systemctl disable --now nginx 2>&1 | tail -1; systemctl is-enabled nginx
+Removed "/etc/systemd/system/multi-user.target.wants/nginx.service".
+disabled
+sysops@n2:~$ sudo systemctl disable --now nginx 2>&1 | tail -1; systemctl is-enabled nginx
+Removed "/etc/systemd/system/multi-user.target.wants/nginx.service".
+disabled
+### Mission 2.2 - proprietes du cluster (depuis n1)
+sysops@n1:~$ sudo pcs property set stonith-enabled=false; sudo pcs property set no-quorum-policy=ignore; sudo pcs resource defaults update resource-stickiness=100; sudo pcs property config
+Warning: Defaults do not apply to resources which override them with their own defined values
+Cluster Properties:
+ cluster-infrastructure: corosync
+ cluster-name: oreade-ha
+ dc-version: 2.1.5-a3f44794f94
+ have-watchdog: false
+ no-quorum-policy: ignore
+ stonith-enabled: false
+sysops@n1:~$ sudo pcs resource defaults
+Meta Attrs: rsc_defaults-meta_attributes
+  resource-stickiness=100
+### Mission 2.3 - la VIP et nginx dans le groupe oreade_web
+sysops@n1:~$ sudo pcs resource create oreade_vip ocf:heartbeat:IPaddr2 ip=192.168.56.100 cidr_netmask=24 nic=enp0s8 op monitor interval=10s timeout=20s --group oreade_web
+sysops@n1:~$ sudo pcs resource create oreade_nginx systemd:nginx op monitor interval=15s timeout=30s op start timeout=60s op stop timeout=60s --group oreade_web
+sysops@n1:~$ sudo pcs resource meta oreade_nginx migration-threshold=2 failure-timeout=120s; sleep 8; sudo pcs status resources
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+### Mission 2.3 - le groupe porte l'ordre et la colocation
+sysops@n1:~$ sudo pcs constraint --full
+Location Constraints:
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+sysops@n1:~$ sudo pcs resource config oreade_web
+Group: oreade_web
+  Resource: oreade_vip (class=ocf provider=heartbeat type=IPaddr2)
+    Attributes: oreade_vip-instance_attributes
+      cidr_netmask=24
+      ip=192.168.56.100
+      nic=enp0s8
+    Operations:
+      monitor: oreade_vip-monitor-interval-10s
+        interval=10s
+        timeout=20s
+      start: oreade_vip-start-interval-0s
+        interval=0s
+        timeout=20s
+      stop: oreade_vip-stop-interval-0s
+        interval=0s
+        timeout=20s
+  Resource: oreade_nginx (class=systemd type=nginx)
+    Meta Attributes: oreade_nginx-meta_attributes
+      failure-timeout=120s
+      migration-threshold=2
+    Operations:
+      monitor: oreade_nginx-monitor-interval-15s
+        interval=15s
+        timeout=30s
+      start: oreade_nginx-start-interval-0s
+        interval=0s
+        timeout=60s
+      stop: oreade_nginx-stop-interval-0s
+        interval=0s
+        timeout=60s
+### Mission 2.4 - validation fonctionnelle
+sysops@n1:~$ sudo crm_mon -1
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-15 13:09:51 +01:00)
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n2 (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Tue Dec 15 13:09:52 2026
+  * Last change:  Tue Dec 15 13:09:38 2026 by root via cibadmin on n1
+  * 2 nodes configured
+  * 2 resource instances configured
+
+Node List:
+  * Online: [ n1 n2 ]
+
+Active Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+sysops@n1:~$ ip -4 addr show enp0s8 | grep 192.168.56.100; systemctl is-active nginx
+    inet 192.168.56.100/24 brd 192.168.56.255 scope global secondary enp0s8
+active
+sysops@n2:~$ ip -4 addr show enp0s8 | grep 192.168.56.100; systemctl is-active nginx
+inactive
+sysops@adm:~$ curl -s http://192.168.56.100/ | grep -o 'Servi par.*'
+Servi par : <strong>n1</strong></p>
+sysops@adm:~$ curl -s http://192.168.56.100/health
+ok
+
+## Etat final apres missions 3 et bonus (groupe sur n2, contrainte bonus prefers n1=50)
+sysops@n1:~$ sudo pcs status
+Cluster name: oreade-ha
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-15 13:16:00 +01:00)
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n2 (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Tue Dec 15 13:16:00 2026
+  * Last change:  Tue Dec 15 13:13:55 2026 by root via cibadmin on n1
+  * 2 nodes configured
+  * 2 resource instances configured
+
+Node List:
+  * Online: [ n1 n2 ]
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+
+Daemon Status:
+  corosync: active/enabled
+  pacemaker: active/enabled
+  pcsd: active/enabled
+sysops@n1:~$ sudo pcs constraint --full
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:

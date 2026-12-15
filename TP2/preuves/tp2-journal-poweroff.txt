@@ -1,0 +1,21 @@
+sysops@n1:~$ sudo journalctl -u corosync -u pacemaker --since '-3 min' --no-pager | grep -iE 'lost|fenc|stonith|quorum|token'
+Dec 15 13:09:36 n1 pacemaker-fenced[3577]:  notice: On loss of quorum: Ignore
+Dec 15 13:09:36 n1 pacemaker-fenced[3577]:  warning: Blind faith: not fencing unseen nodes
+Dec 15 13:09:37 n1 pacemaker-fenced[3577]:  notice: On loss of quorum: Ignore
+Dec 15 13:09:38 n1 pacemaker-fenced[3577]:  notice: On loss of quorum: Ignore
+Dec 15 13:10:35 n1 pacemaker-fenced[3577]:  notice: On loss of quorum: Ignore
+Dec 15 13:10:46 n1 pacemaker-fenced[3577]:  notice: On loss of quorum: Ignore
+Dec 15 13:12:10 n1 pacemaker-controld[3581]:  notice: Cluster does not have watchdog fencing device
+Dec 15 13:12:17 n1 corosync[3565]:   [TOTEM ] Token has not been received in 2250 ms
+Dec 15 13:12:18 n1 corosync[3565]:   [TOTEM ] A processor failed, forming new configuration: token timed out (3000ms), waiting 3600ms for consensus.
+Dec 15 13:12:21 n1 corosync[3565]:   [QUORUM] Sync members[1]: 1
+Dec 15 13:12:21 n1 corosync[3565]:   [QUORUM] Sync left[1]: 2
+Dec 15 13:12:21 n1 corosync[3565]:   [QUORUM] Members[1]: 1
+Dec 15 13:12:21 n1 pacemaker-based[3576]:  notice: Node n2 state is now lost
+Dec 15 13:12:21 n1 pacemaker-attrd[3579]:  notice: Node n2 state is now lost
+Dec 15 13:12:21 n1 pacemaker-fenced[3577]:  notice: Node n2 state is now lost
+Dec 15 13:12:21 n1 pacemaker-fenced[3577]:  notice: Purged 1 peer with id=2 and/or uname=n2 from the membership cache
+Dec 15 13:12:21 n1 pacemaker-controld[3581]:  notice: Node n2 state is now lost
+Dec 15 13:12:22 n1 pacemaker-controld[3581]:  notice: Cluster does not have watchdog fencing device
+Dec 15 13:12:22 n1 pacemaker-schedulerd[3580]:  notice: On loss of quorum: Ignore
+Dec 15 13:12:22 n1 pacemaker-schedulerd[3580]:  warning: Blind faith: not fencing unseen nodes

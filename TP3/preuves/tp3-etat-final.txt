@@ -1,0 +1,91 @@
+### Mission 3.2 - mesures sur /tmp/tp3-rolling.log
+oreade@adm:~/oreade-infra$ ps -eo args | grep -c '^/bin/bash /home/oreade/watch-vip' ; wc -l < /tmp/tp3-rolling.log
+0
+89
+oreade@adm:~/oreade-infra$ grep -c ' 000\| 50[0-9]' /tmp/tp3-rolling.log; grep -c ' 50[0-9]' /tmp/tp3-rolling.log; grep -c ' 200' /tmp/tp3-rolling.log
+10
+0
+79
+oreade@adm:~/oreade-infra$ awk '{print $2, $3}' /tmp/tp3-rolling.log | uniq -c
+     13 200 n1
+      5 000 -
+     33 200 n2
+      5 000 -
+     33 200 n1
+oreade@adm:~/oreade-infra$ grep -B1 -A1 ' 000' /tmp/tp3-rolling.log
+11:40:13.969 200 n1
+11:40:14.490 000 -
+11:40:15.010 000 -
+11:40:15.530 000 -
+11:40:16.050 000 -
+11:40:16.970 000 -
+11:40:17.491 200 n2
+--
+11:40:34.256 200 n2
+11:40:34.778 000 -
+11:40:35.297 000 -
+11:40:35.817 000 -
+11:40:36.336 000 -
+11:40:36.856 000 -
+11:40:37.376 200 n1
+oreade@adm:~/oreade-infra$ curl -sD- -o /dev/null http://192.168.56.100/ | grep -i x-app-version
+X-App-Version: 1.1
+oreade@adm:~/oreade-infra$ ansible web -a 'grep -o "version 1\.[0-9]" /var/www/oreade/index.html'
+n2 | CHANGED | rc=0 >>
+version 1.1
+n1 | CHANGED | rc=0 >>
+version 1.1
+### Mission 3.3 - etat final du cluster
+oreade@adm:~/oreade-infra$ ansible cluster -a 'pcs status nodes'
+n1 | CHANGED | rc=0 >>
+Pacemaker Nodes:
+ Online: n1 n2
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+Pacemaker Remote Nodes:
+ Online:
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+n2 | CHANGED | rc=0 >>
+Pacemaker Nodes:
+ Online: n1 n2
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+Pacemaker Remote Nodes:
+ Online:
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+oreade@adm:~/oreade-infra$ ansible cluster -a 'pcs constraint --full'
+n1 | CHANGED | rc=0 >>
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+n2 | CHANGED | rc=0 >>
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+oreade@adm:~/oreade-infra$ ansible web -a 'systemctl is-enabled nginx' 2>&1 | sed 's/non-zero return code//'
+n2 | FAILED | rc=1 >>
+disabled
+n1 | FAILED | rc=1 >>
+disabled
+oreade@adm:~/oreade-infra$ git status --short | wc -l; git log --oneline
+0
+e768051 OreadeTrack 1.1 - rolling update
+591ffd2 Role web Oreade - etat de reference v1.0

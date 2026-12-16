@@ -1,3 +1,0 @@
-379b15f Secret cluster chiffre
-e768051 OreadeTrack 1.1 - rolling update
-591ffd2 Role web Oreade - etat de reference v1.0
